@@ -248,9 +248,11 @@ test('系统文件选择器流式导入，不采信文件名，重复导入不�
   assert.equal(first.source,undefined)
   await assert.rejects(input(data,data.length+1),/link-size/)
   await assert.rejects(input(data,10),/hap-large/)
-  await assert.rejects(input(sample({signed:true})),/hap-signed/)
+  const signedImport=await input(sample({signed:true}))
+  assert.equal(signedImport.signed,true)
+  assert.match(signedImport.name,/^org\.example\.other-[a-f0-9]{8}-signed\.hap$/)
   await assert.rejects(input(sample({declared:'org.invalid.alt'})),/hap-identity/)
-  const only=await library(root,root,s)
+  const only=(await library(root,root,s)).filter(x=>!x.signed)
   assert.equal(only.length,1)
   assert.equal(libraryCard(only[0]).name,undefined)
   const origin={repo:'https://github.com/owner/app',tag:'v2',name:'entry.hap',size:data.length,sha256:first.sha256,
@@ -267,7 +269,7 @@ test('系统文件选择器流式导入，不采信文件名，重复导入不�
   assert.equal(pair.preferred,first.bundle+'-12345678-signed.hap')
   await writeFile(join(root,'HAP-Lab',first.name),sample({bundle:'org.other.replaced'}))
   await assert.rejects(localTarget(root,root,only[0].id,s),/hap-changed/)
-  await assert.rejects(localTarget(root,root,signed.id,s),/original-required/)
+  assert.equal((await localTarget(root,root,signed.id,s)).preferred,signed.name)
 })
 test('无界面模式不会启动本机网页或浏览器，缺少签名许可时给出单一准备步骤',async t=>{
   for(const intent of ['inspect','sign']){
