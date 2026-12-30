@@ -353,7 +353,8 @@ test('已登记设备模式仅接受成员列表精确选项。页面和事件�
   const v=(await post('status')).json()
   assert.equal(v.state,'registered')
   assert.match(v.devices[0].tag,/^[a-f0-9]{16}$/)
-  for(const sample of [testDevice,'sensitive-device-id'])assert.ok(!JSON.stringify([v,rows]).includes(sample))
+  assert.ok(JSON.stringify(v).includes(testDevice)) // fork: show UDID to owner
+  assert.ok(!JSON.stringify([v,rows]).includes('sensitive-device-id'))
   assert.equal((await post('choose',{index:1,revision:v.rev})).status,400)
   assert.equal((await post('choose',{index:0,revision:v.rev-1})).status,400)
   assert.equal(queries,0)
